@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة إدارة المهام والإنجازات</title>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --sidebar-bg: #1a1d23;
+            --sidebar-text: #b0b8c8;
+            --sidebar-active: #ffffff;
+            --primary: #4f6ef7;
+            --primary-light: #eef1ff;
+            --success: #22c55e;
+            --success-light: #f0fdf4;
+            --warning: #f59e0b;
+            --warning-light: #fffbeb;
+            --danger: #ef4444;
+            --danger-light: #fef2f2;
+            --info: #3b82f6;
+            --info-light: #eff6ff;
+            --purple: #8b5cf6;
+            --purple-light: #f5f3ff;
+            --text: #1e293b;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1), 0 4px 10px rgba(0,0,0,0.05);
+            --radius-sm: 8px;
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: 'Segoe UI', 'Tajawal', 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg); color: var(--text); display: flex; min-height: 100vh; line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        .sidebar {
+            width:260px; background:var(--sidebar-bg); color:var(--sidebar-text);
+            display:flex; flex-direction:column; position:fixed; top:0; right:0; bottom:0; z-index:100;
+            box-shadow:2px 0 20px rgba(0,0,0,0.25); transition:transform var(--transition);
+        }
+        .sidebar-logo { padding:24px 20px; border-bottom:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; gap:12px; }
+        .sidebar-logo .logo-icon { width:42px; height:42px; background:linear-gradient(135deg,#4f6ef7,#8b5cf6); border-radius:var(--radius); display:flex; align-items:center; justify-content:center; font-size:22px; color:#fff; }
+        .sidebar-logo h2 { font-size:17px; color:#fff; font-weight:700; }
+        .sidebar-logo span { font-size:11px; color:#8b92a5; display:block; font-weight:400; }
+        .sidebar-nav { flex:1; padding:16px 12px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
+        .sidebar-nav .nav-section { font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:#5a6070; padding:12px 12px 6px; font-weight:700; }
+        .sidebar-nav button { width:100%; padding:11px 14px; border:none; background:transparent; color:var(--sidebar-text); border-radius:var(--radius-sm); cursor:pointer; font-size:14px; text-align:right; transition:all var(--transition); display:flex; align-items:center; gap:10px; font-family:inherit; }
+        .sidebar-nav button:hover { background:rgba(255,255,255,0.05); color:#d0d5e0; }
+        .sidebar-nav button.active { background:rgba(79,110,247,0.25); color:#fff; font-weight:600; box-shadow:0 0 0 1px rgba(79,110,247,0.4); }
+        .sidebar-nav button .nav-icon { font-size:18px; width:24px; text-align:center; }
+        .badge-dot { width:8px; height:8px; border-radius:50%; margin-right:auto; }
+        .badge-dot.today { background:#22c55e; } .badge-dot.overdue { background:#ef4444; }
+        .sidebar-footer { padding:14px 16px; border-top:1px solid rgba(255,255,255,0.08); font-size:11px; color:#5a6070; text-align:center; }
+        .sidebar-footer .streak-mini { display:flex; align-items:center; justify-content:center; gap:6px; margin-bottom:4px; font-size:13px; color:#f59e0b; font-weight:600; }
+
+        .main-content { flex:1; margin-right:260px; padding:24px 28px; min-height:100vh; transition:margin var(--transition); }
+        .top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:24px; }
+        .top-bar h1 { font-size:26px; font-weight:800; }
+        .date-display { font-size:14px; color:var(--text-secondary); background:var(--card-bg); padding:8px 16px; border-radius:20px; box-shadow:var(--shadow-sm); font-weight:500; }
+
+        .quick-add-row { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+        .quick-add-row input, .quick-add-row select { padding:12px 14px; border:2px solid var(--border); border-radius:var(--radius); font-family:inherit; font-size:14px; background:var(--card-bg); color:var(--text); }
+        .quick-add-row input:focus, .quick-add-row select:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 4px rgba(79,110,247,0.1); }
+        .btn { padding:12px 22px; border:none; border-radius:var(--radius); cursor:pointer; font-size:14px; font-weight:600; font-family:inherit; transition:all var(--transition); display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+        .btn-primary { background:linear-gradient(135deg,#4f6ef7,#6d5df7); color:#fff; box-shadow:0 4px 14px rgba(79,110,247,0.35); }
+        .btn-primary:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(79,110,247,0.45); }
+        .btn-outline { background:var(--card-bg); color:var(--text); border:2px solid var(--border); }
+        .btn-outline:hover { border-color:var(--primary); background:var(--primary-light); }
+        .btn-sm { padding:6px 14px; font-size:12px; border-radius:6px; }
+        .btn-xs { padding:4px 10px; font-size:11px; border-radius:5px; }
+        .btn-danger-text { background:transparent; color:var(--danger); border:none; cursor:pointer; font-size:13px; padding:4px 8px; border-radius:4px; font-family:inherit; }
+        .btn-danger-text:hover { background:var(--danger-light); }
+
+        .stats-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:16px; margin-bottom:24px; }
+        .stat-card { background:var(--card-bg); border-radius:var(--radius-lg); padding:18px 20px; box-shadow:var(--shadow); display:flex; align-items:center; gap:14px; transition:all var(--transition); border:2px solid transparent; }
+        .stat-card:hover { transform:translateY(-3px); box-shadow:var(--shadow-lg); border-color:#e8ecf4; }
+        .stat-icon { width:48px; height:48px; border-radius:var(--radius); display:flex; align-items:center; justify-content:center; font-size:24px; }
+        .stat-icon.blue { background:var(--info-light); color:var(--info); }
+        .stat-icon.green { background:var(--success-light); color:var(--success); }
+        .stat-icon.purple { background:var(--purple-light); color:var(--purple); }
+        .stat-icon.orange { background:var(--warning-light); color:var(--warning); }
+        .stat-card .stat-info h3 { font-size:24px; font-weight:800; }
+        .stat-card .stat-info p { font-size:12px; color:var(--text-secondary); font-weight:500; }
+
+        .period-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px; background:var(--card-bg); padding:6px; border-radius:var(--radius); box-shadow:var(--shadow-sm); align-items:center; }
+        .period-tab { padding:10px 18px; border:none; background:transparent; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; color:var(--text-secondary); font-family:inherit; }
+        .period-tab.active { background:var(--primary); color:#fff; box-shadow:var(--shadow); }
+        .period-tab:hover:not(.active) { background:#f1f5f9; color:var(--text); }
+        .custom-date-wrap { display:flex; align-items:center; gap:8px; margin-right:auto; flex-wrap:wrap; }
+        .custom-date-wrap input[type="date"] { padding:8px 12px; border:2px solid var(--border); border-radius:8px; font-family:inherit; font-size:13px; background:#fafbfc; }
+
+        .task-list-container { background:var(--card-bg); border-radius:var(--radius-lg); box-shadow:var(--shadow); overflow:hidden; }
+        .task-list-header { padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+        .task-list-header h3 { font-size:16px; font-weight:700; }
+        .task-count-badge { background:var(--primary-light); color:var(--primary); padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+        .task-list { list-style:none; max-height:500px; overflow-y:auto; }
+        .task-item { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid #f1f5f9; transition:all var(--transition); animation:fadeInUp 0.3s ease; }
+        @keyframes fadeInUp { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+        .task-item:hover { background:#fafbfd; }
+        .task-item.completed { opacity:0.7; background:#f8fafb; }
+        .task-item.completed .task-title { text-decoration:line-through; color:#94a3b8; }
+        .task-checkbox { width:22px; height:22px; border:2px solid #cbd5e1; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; color:transparent; }
+        .task-checkbox.checked { background:var(--success); border-color:var(--success); color:#fff; }
+        .task-content { flex:1; min-width:0; }
+        .task-title { font-weight:600; font-size:14px; }
+        .task-meta { font-size:11px; color:var(--text-secondary); display:flex; gap:10px; flex-wrap:wrap; margin-top:2px; }
+        .task-category { display:inline-block; padding:3px 10px; border-radius:12px; font-size:10px; font-weight:700; }
+        .cat-عمل { background:#eef2ff; color:#4f6ef7; } .cat-دراسة { background:#fef3c7; color:#b45309; } .cat-رياضة { background:#d1fae5; color:#059669; } .cat-شخصي { background:#fce7f3; color:#be185d; } .cat-أخرى { background:#f1f5f9; color:#475569; }
+        .priority-dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
+        .priority-high { background:#ef4444; } .priority-medium { background:#f59e0b; } .priority-low { background:#22c55e; }
+        .task-actions { display:flex; gap:4px; }
+        .task-due { font-size:11px; padding:4px 10px; border-radius:12px; font-weight:600; white-space:nowrap; }
+        .due-today { background:#fff7ed; color:#ea580c; } .due-overdue { background:#fef2f2; color:#dc2626; } .due-upcoming { background:#f0fdf4; color:#16a34a; } .due-normal { background:#f8fafc; color:#64748b; }
+
+        .empty-state { text-align:center; padding:50px 20px; color:#94a3b8; }
+        .achievements-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(180px,1fr)); gap:14px; margin-top:16px; }
+        .achievement-card { background:var(--card-bg); border-radius:var(--radius); padding:16px; text-align:center; box-shadow:var(--shadow); border:2px solid transparent; position:relative; }
+        .achievement-card.unlocked { border-color:#fbbf24; background:linear-gradient(180deg,#fffbeb 0%,#fff 60%); }
+        .achievement-card.locked { opacity:0.55; filter:grayscale(0.5); }
+        .achievement-card .ach-icon { font-size:40px; margin-bottom:8px; }
+        .achievement-card .ach-name { font-weight:700; font-size:13px; }
+        .achievement-card .ach-desc { font-size:10px; color:var(--text-secondary); }
+        .achievement-card .ach-badge { position:absolute; top:10px; left:10px; font-size:16px; }
+        .progress-mini { height:4px; background:#e5e7eb; border-radius:4px; margin-top:10px; overflow:hidden; }
+        .progress-mini-fill { height:100%; background:linear-gradient(90deg,#f59e0b,#fbbf24); border-radius:4px; }
+
+        .clock-container { background:var(--card-bg); border-radius:var(--radius-xl); box-shadow:var(--shadow-lg); padding:32px 28px; text-align:center; margin-bottom:24px; }
+        .digital-clock { font-size:64px; font-weight:800; letter-spacing:2px; color:var(--text); font-variant-numeric:tabular-nums; margin-bottom:8px; }
+        .date-text { font-size:20px; color:var(--text-secondary); font-weight:500; }
+        .alarm-section, .timer-section { background:var(--card-bg); border-radius:var(--radius-lg); padding:20px; box-shadow:var(--shadow); margin-bottom:16px; }
+        .timer-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .timer-row input[type="number"] { width:70px; padding:10px; border:2px solid var(--border); border-radius:8px; font-family:inherit; font-size:14px; background:#fafbfc; text-align:center; }
+        .timer-display { font-size:32px; font-weight:700; margin-top:12px; text-align:center; }
+
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:200; display:flex; align-items:center; justify-content:center; animation:fadeIn 0.2s ease; }
+        @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+        .modal { background:var(--card-bg); border-radius:var(--radius-xl); padding:28px; width:90%; max-width:500px; box-shadow:var(--shadow-lg); animation:slideUp 0.3s ease; }
+        @keyframes slideUp { from{transform:translateY(30px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+        .modal h3 { font-size:20px; margin-bottom:18px; font-weight:700; }
+        .modal input, .modal select, .modal textarea { width:100%; padding:10px 14px; border:2px solid var(--border); border-radius:var(--radius-sm); font-family:inherit; font-size:14px; background:#fafbfc; }
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:20px; }
+
+        .toast-container { position:fixed; bottom:24px; left:24px; z-index:300; display:flex; flex-direction:column; gap:8px; }
+        .toast { background:#1e293b; color:#fff; padding:12px 20px; border-radius:var(--radius); font-size:13px; font-weight:600; box-shadow:var(--shadow-lg); animation:toastIn 0.4s ease, toastOut 0.4s ease 2.5s forwards; max-width:350px; }
+        .toast.success { border-right:4px solid var(--success); } .toast.error { border-right:4px solid var(--danger); }
+        @keyframes toastIn { from{transform:translateX(100px);opacity:0;} to{transform:translateX(0);opacity:1;} }
+        @keyframes toastOut { from{opacity:1;} to{opacity:0;transform:translateY(20px);} }
+
+        .confetti { position:fixed; z-index:400; pointer-events:none; animation:confettiFall 1.5s ease-out forwards; font-size:28px; }
+        @keyframes confettiFall { 0%{transform:translateY(-60px) rotate(0deg) scale(1);opacity:1;} 100%{transform:translateY(105vh) rotate(720deg) scale(0.3);opacity:0;} }
+
+        @media (max-width:768px) {
+            .sidebar { transform:translateX(100%); }
+            .sidebar.open { transform:translateX(0); }
+            .main-content { margin-right:0; padding:16px; }
+            .stats-grid { grid-template-columns:repeat(2,1fr); }
+            .achievements-grid { grid-template-columns:repeat(2,1fr); }
+            .digital-clock { font-size:42px; }
+            .mobile-menu-btn { display:flex !important; }
+        }
+        .mobile-menu-btn { display:none; position:fixed; top:16px; right:16px; z-index:150; width:40px; height:40px; background:var(--card-bg); border:2px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; font-size:20px; align-items:center; justify-content:center; box-shadow:var(--shadow-md); }
+        ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-track { background:transparent; } ::-webkit-scrollbar-thumb { background:#cbd5e1; border-radius:10px; }
+    </style>
+</head>
+<body>
+
+    <button class="mobile-menu-btn" onclick="toggleSidebar()" title="القائمة">☰</button>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">📋</div>
+            <div><h2>منظم المهام</h2><span>إدارة الوقت والإنجازات</span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-section">القائمة الرئيسية</div>
+            <button class="active" onclick="switchView('dashboard')" data-view="dashboard"><span class="nav-icon">📊</span> لوحة التحكم</button>
+            <button onclick="switchView('tasks')" data-view="tasks"><span class="nav-icon">📝</span> جميع المهام <span class="badge-dot today" id="sidebar-today-dot" style="display:none;"></span></button>
+            <button onclick="switchView('achievements')" data-view="achievements"><span class="nav-icon">🏆</span> الإنجازات</button>
+            <button onclick="switchView('clock')" data-view="clock"><span class="nav-icon">⏰</span> الساعة والمؤقت والمنبه</button>
+            <div class="nav-section">تصفية سريعة</div>
+            <button onclick="quickFilter('today')"><span class="nav-icon">☀️</span> مهام اليوم</button>
+            <button onclick="quickFilter('week')"><span class="nav-icon">📅</span> مهام الأسبوع</button>
+            <button onclick="quickFilter('month')"><span class="nav-icon">🗓️</span> مهام الشهر</button>
+            <button onclick="quickFilter('overdue')"><span class="nav-icon">⚠️</span> المهام المتأخرة <span class="badge-dot overdue" id="sidebar-overdue-dot" style="display:none;"></span></button>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="streak-mini">🔥 <span id="sidebar-streak">0</span> يوم متتالي</div>
+            <span>البيانات محفوظة محلياً</span>
+        </div>
+    </aside>
+
+    <div class="main-content" id="mainContent">
+        <div class="top-bar">
+            <h1 id="viewTitle">📊 لوحة التحكم</h1>
+            <div class="date-display" id="dateDisplay"></div>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card"><div class="stat-icon blue">📋</div><div class="stat-info"><h3 id="statTotal">0</h3><p>إجمالي المهام</p></div></div>
+            <div class="stat-card"><div class="stat-icon green">✅</div><div class="stat-info"><h3 id="statCompleted">0</h3><p>مكتملة</p></div></div>
+            <div class="stat-card"><div class="stat-icon orange">⏳</div><div class="stat-info"><h3 id="statPending">0</h3><p>قيد الانتظار</p></div></div>
+            <div class="stat-card"><div class="stat-icon purple">🏆</div><div class="stat-info"><h3 id="statAchievements">0</h3><p>إنجاز مفتوح</p></div></div>
+        </div>
+
+        <div class="quick-add-row" id="quickAddRow">
+            <input type="text" id="quickTaskInput" placeholder="✍️ أضف مهمة سريعة... (اضغط Enter للإضافة)" maxlength="150">
+            <select id="quickCategory"><option value="عمل">💼 عمل</option><option value="دراسة">📚 دراسة</option><option value="رياضة">💪 رياضة</option><option value="شخصي">👤 شخصي</option><option value="أخرى">📌 أخرى</option></select>
+            <select id="quickPriority"><option value="medium">🟡 متوسطة</option><option value="high">🔴 عالية</option><option value="low">🟢 منخفضة</option></select>
+            <input type="date" id="quickDueDate" style="min-width:140px;">
+            <button class="btn btn-primary" onclick="addQuickTask()">➕ إضافة</button>
+        </div>
+
+        <div class="period-tabs" id="periodTabs">
+            <button class="period-tab active" data-period="all" onclick="setPeriod('all')">📋 الكل</button>
+            <button class="period-tab" data-period="today" onclick="setPeriod('today')">☀️ اليوم</button>
+            <button class="period-tab" data-period="week" onclick="setPeriod('week')">📅 هذا الأسبوع</button>
+            <button class="period-tab" data-period="month" onclick="setPeriod('month')">🗓️ هذا الشهر</button>
+            <div class="custom-date-wrap">
+                <span style="font-size:12px;color:var(--text-secondary);">مخصص:</span>
+                <input type="date" id="customStart" onchange="setPeriod('custom')" title="تاريخ البداية">
+                <span style="color:var(--text-secondary);">إلى</span>
+                <input type="date" id="customEnd" onchange="setPeriod('custom')" title="تاريخ النهاية">
+            </div>
+        </div>
+
+        <div class="task-list-container" id="taskListContainer">
+            <div class="task-list-header">
+                <h3 id="taskListTitle">📋 جميع المهام</h3>
+                <span class="task-count-badge" id="taskCountBadge">0 مهمة</span>
+            </div>
+            <ul class="task-list" id="taskList"></ul>
+        </div>
+
+        <div id="achievementsSection" style="display:none;">
+            <h2 style="margin-bottom:16px;">🏆 الإنجازات والشارات</h2>
+            <div class="achievements-grid" id="achievementsGrid"></div>
+        </div>
+
+        <div id="clockSection" style="display:none;">
+            <div class="clock-container">
+                <div class="digital-clock" id="digitalClock">--:--:--</div>
+                <div class="date-text" id="clockDate">--</div>
+            </div>
+
+            <div class="alarm-section">
+                <h3>⏰ المنبه (Alarm)</h3>
+                <div class="timer-row" style="margin-bottom:12px;">
+                    <input type="time" id="alarmTimeInput">
+                    <button class="btn btn-primary" onclick="addAlarm()">➕ ضبط المنبه</button>
+                </div>
+                <ul class="alarm-list" id="alarmList"></ul>
+            </div>
+
+            <div class="timer-section">
+                <h3>⏳ المؤقت (Timer)</h3>
+                <div class="timer-row">
+                    <input type="number" id="timerHours" min="0" max="99" value="0" placeholder="ساعة">
+                    <span>:</span>
+                    <input type="number" id="timerMinutes" min="0" max="59" value="0" placeholder="دقيقة">
+                    <span>:</span>
+                    <input type="number" id="timerSeconds" min="0" max="59" value="0" placeholder="ثانية">
+                    <button class="btn btn-primary" id="timerStartBtn" onclick="startTimer()">▶️ بدء</button>
+                    <button class="btn btn-outline" id="timerPauseBtn" onclick="pauseTimer()" style="display:none;">⏸️ إيقاف مؤقت</button>
+                    <button class="btn btn-outline" onclick="resetTimer()">🔄 إعادة</button>
+                </div>
+                <div class="timer-display" id="timerDisplay">00:00:00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal" style="display:none;">
+        <div class="modal">
+            <h3>✏️ تعديل المهمة</h3>
+            <div class="form-group"><label>العنوان</label><input type="text" id="editTitle"></div>
+            <div class="form-group"><label>التصنيف</label><select id="editCategory"><option value="عمل">💼 عمل</option><option value="دراسة">📚 دراسة</option><option value="رياضة">💪 رياضة</option><option value="شخصي">👤 شخصي</option><option value="أخرى">📌 أخرى</option></select></div>
+            <div class="form-group"><label>الأولوية</label><select id="editPriority"><option value="high">🔴 عالية</option><option value="medium">🟡 متوسطة</option><option value="low">🟢 منخفضة</option></select></div>
+            <div class="form-group"><label>تاريخ الاستحقاق</label><input type="date" id="editDueDate"></div>
+            <div class="form-group"><label>ملاحظات</label><textarea id="editNotes" rows="2"></textarea></div>
+            <div class="modal-actions"><button class="btn btn-outline" onclick="closeEditModal()">إلغاء</button><button class="btn btn-primary" onclick="saveEdit()">💾 حفظ</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="alarmAlertModal" style="display:none;">
+        <div class="modal" style="text-align:center;">
+            <h2 id="alertTitle">⏰ المنبه!</h2>
+            <p style="font-size:24px; margin:12px 0;" id="alarmAlertTime">00:00</p>
+            <p id="alertDescription">حان وقت المنبه المضبوط</p>
+            <button class="btn btn-primary" onclick="dismissAlert()">🔇 إيقاف</button>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        (function() {
+            // ============ DATA ============
+            const STORAGE_KEY = 'taskmanager_data_v2';
+            let appData = { tasks: [], completionHistory: {}, unlockedAchievements: [], alarms: [] };
+            let currentPeriod = 'all';
+            let currentView = 'dashboard';
+            let editingTaskId = null;
+
+            // Timer state
+            let timerRemaining = 0; // in seconds
+            let timerRunning = false;
+            let timerPaused = false;
+            let timerIntervalId = null; // global interval
+
+            // Audio context for alerts
+            let audioCtx = null;
+            let activeAlertSound = null;
+
+            // ============ STORAGE ============
+            function loadData() {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    try {
+                        const parsed = JSON.parse(raw);
+                        appData.tasks = parsed.tasks || [];
+                        appData.completionHistory = parsed.completionHistory || {};
+                        appData.unlockedAchievements = parsed.unlockedAchievements || [];
+                        appData.alarms = parsed.alarms || [];
+                    } catch (e) { resetData(); }
+                }
+            }
+            function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+            function resetData() { appData = { tasks: [], completionHistory: {}, unlockedAchievements: [], alarms: [] }; }
+            function generateId() { return 'task_' + Date.now() + '_' + Math.random().toString(36).substr(2,6); }
+            function alarmId() { return 'alarm_' + Date.now() + '_' + Math.random().toString(36).substr(2,4); }
+
+            // ============ HELPERS ============
+            function todayStr() { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+            function toDateStr(date) { return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0'); }
+            function getWeekRange() {
+                const now = new Date(); const day = now.getDay(); const diff = day===0?6:day-1;
+                const mon = new Date(now); mon.setDate(now.getDate()-diff); mon.setHours(0,0,0,0);
+                const sun = new Date(mon); sun.setDate(mon.getDate()+6); sun.setHours(23,59,59,999);
+                return { start: toDateStr(mon), end: toDateStr(sun) };
+            }
+            function getMonthRange() {
+                const now = new Date(); const start = new Date(now.getFullYear(), now.getMonth(), 1);
+                const end = new Date(now.getFullYear(), now.getMonth()+1, 0); end.setHours(23,59,59,999);
+                return { start: toDateStr(start), end: toDateStr(end) };
+            }
+
+            // ============ ACHIEVEMENTS ============
+            const achievementsDef = [
+                { id:'first_task', name:'البداية', desc:'أكمل أول مهمة', icon:'🌟', target:1, type:'total_completed' },
+                { id:'five_tasks', name:'منجز اليوم', desc:'أكمل 5 مهام في يوم', icon:'⚡', target:5, type:'daily_completed' },
+                { id:'twenty_week', name:'بطل الأسبوع', desc:'أكمل 20 مهمة في أسبوع', icon:'🔥', target:20, type:'weekly_completed' },
+                { id:'fifty_month', name:'ملك الشهر', desc:'أكمل 50 مهمة في شهر', icon:'👑', target:50, type:'monthly_completed' },
+                { id:'streak_7', name:'مستمر', desc:'7 أيام متتالية', icon:'🔥', target:7, type:'streak' },
+                { id:'streak_30', name:'لا يُقهر', desc:'30 يوم متتالي', icon:'💎', target:30, type:'streak' },
+                { id:'three_categories', name:'منوع', desc:'مهام من 3 تصنيفات', icon:'🎯', target:3, type:'categories' },
+                { id:'total_100', name:'خبير الإنتاجية', desc:'100 مهمة مكتملة', icon:'🏅', target:100, type:'total_completed' }
+            ];
+
+            function checkAchievements() {
+                const completed = appData.tasks.filter(t=>t.completed).length;
+                const completedTasks = appData.tasks.filter(t=>t.completed);
+                let dailyMax=0; for(let c of Object.values(appData.completionHistory)) if(c>dailyMax) dailyMax=c;
+                const wr=getWeekRange(); let weekly=completedTasks.filter(t=>t.completedDate&&t.completedDate>=wr.start&&t.completedDate<=wr.end).length;
+                const mr=getMonthRange(); let monthly=completedTasks.filter(t=>t.completedDate&&t.completedDate>=mr.start&&t.completedDate<=mr.end).length;
+                const streak=calculateStreak();
+                const cats=new Set(completedTasks.map(t=>t.category).filter(Boolean));
+                const newUnlocks=[];
+                achievementsDef.forEach(ach=>{
+                    if(appData.unlockedAchievements.includes(ach.id)) return;
+                    let ok=false;
+                    switch(ach.type){
+                        case 'total_completed': ok=completed>=ach.target; break;
+                        case 'daily_completed': ok=dailyMax>=ach.target; break;
+                        case 'weekly_completed': ok=weekly>=ach.target; break;
+                        case 'monthly_completed': ok=monthly>=ach.target; break;
+                        case 'streak': ok=streak>=ach.target; break;
+                        case 'categories': ok=cats.size>=ach.target; break;
+                    }
+                    if(ok){ appData.unlockedAchievements.push(ach.id); newUnlocks.push(ach); }
+                });
+                if(newUnlocks.length){ saveData(); newUnlocks.forEach(a=>{ showToast(`🏆 ${a.name} - ${a.desc}`, 'success'); spawnConfetti(); }); }
+            }
+            function calculateStreak(){
+                const dates=Object.keys(appData.completionHistory).sort().reverse();
+                if(!dates.length) return 0;
+                let s=0; const today=new Date(); today.setHours(0,0,0,0);
+                let check=new Date(today);
+                if(!appData.completionHistory[toDateStr(check)]) check.setDate(check.getDate()-1);
+                while(true){
+                    if(appData.completionHistory[toDateStr(check)]>0){ s++; check.setDate(check.getDate()-1); }
+                    else break;
+                    if(s>365) break;
+                }
+                return s;
+            }
+            function spawnConfetti(){
+                const emojis=['🎉','🎊','✨','🌟','🏆','💫'];
+                for(let i=0;i<8;i++){
+                    const el=document.createElement('span'); el.className='confetti';
+                    el.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+                    el.style.left=Math.random()*90+'%'; el.style.top=-(Math.random()*40+10)+'px';
+                    document.body.appendChild(el); setTimeout(()=>el.remove(),2000);
+                }
+            }
+
+            // ============ TASKS ============
+            function addTask(title,cat,pri,due,notes=''){
+                const task={ id:generateId(), title, category:cat||'أخرى', priority:pri||'medium', dueDate:due||todayStr(), notes:notes||'', completed:false, completedDate:null, createdAt:new Date().toISOString() };
+                appData.tasks.unshift(task); saveData(); refreshAll(); return task;
+            }
+            function toggleTask(id){
+                const t=appData.tasks.find(t=>t.id===id); if(!t) return;
+                t.completed=!t.completed;
+                if(t.completed){ t.completedDate=todayStr(); appData.completionHistory[t.completedDate]=(appData.completionHistory[t.completedDate]||0)+1; }
+                else { if(t.completedDate&&appData.completionHistory[t.completedDate]) appData.completionHistory[t.completedDate]=Math.max(0,appData.completionHistory[t.completedDate]-1); t.completedDate=null; }
+                saveData(); checkAchievements(); refreshAll();
+            }
+            function deleteTask(id){
+                const t=appData.tasks.find(t=>t.id===id); if(!t) return;
+                if(t.completed&&t.completedDate&&appData.completionHistory[t.completedDate]) appData.completionHistory[t.completedDate]=Math.max(0,appData.completionHistory[t.completedDate]-1);
+                appData.tasks=appData.tasks.filter(t=>t.id!==id); saveData(); refreshAll(); showToast('🗑️ تم حذف المهمة','error');
+            }
+            function updateTask(id,updates){
+                const t=appData.tasks.find(t=>t.id===id); if(!t) return;
+                const wasCompleted=t.completed; const oldDate=t.completedDate;
+                Object.assign(t,updates);
+                if(!wasCompleted&&t.completed){ t.completedDate=todayStr(); appData.completionHistory[t.completedDate]=(appData.completionHistory[t.completedDate]||0)+1; }
+                else if(wasCompleted&&!t.completed){ if(oldDate&&appData.completionHistory[oldDate]) appData.completionHistory[oldDate]=Math.max(0,appData.completionHistory[oldDate]-1); t.completedDate=null; }
+                saveData(); checkAchievements(); refreshAll(); showToast('✅ تم تحديث المهمة','success');
+            }
+            function getFilteredTasks(){
+                let tasks=[...appData.tasks]; const now=todayStr();
+                if(currentPeriod==='today') tasks=tasks.filter(t=>t.dueDate===now);
+                else if(currentPeriod==='week'){ const r=getWeekRange(); tasks=tasks.filter(t=>t.dueDate>=r.start&&t.dueDate<=r.end); }
+                else if(currentPeriod==='month'){ const r=getMonthRange(); tasks=tasks.filter(t=>t.dueDate>=r.start&&t.dueDate<=r.end); }
+                else if(currentPeriod==='custom'){
+                    const s=document.getElementById('customStart').value, e=document.getElementById('customEnd').value;
+                    if(s&&e) tasks=tasks.filter(t=>t.dueDate>=s&&t.dueDate<=e);
+                    else if(s) tasks=tasks.filter(t=>t.dueDate>=s);
+                    else if(e) tasks=tasks.filter(t=>t.dueDate<=e);
+                } else if(currentPeriod==='overdue') tasks=tasks.filter(t=>!t.completed&&t.dueDate<now);
+                return tasks;
+            }
+
+            // ============ RENDER ============
+            function renderTaskList(){
+                const tasks=getFilteredTasks();
+                document.getElementById('taskCountBadge').textContent=tasks.length+' مهمة';
+                const list=document.getElementById('taskList');
+                if(!tasks.length){ list.innerHTML='<li class="empty-state"><div class="empty-icon">📭</div><p>لا توجد مهام</p></li>'; return; }
+                const now=todayStr();
+                list.innerHTML=tasks.map(t=>{
+                    const checked=t.completed?'checked':''; const compClass=t.completed?'completed':'';
+                    const catClass='cat-'+(t.category||'أخرى'); const priClass='priority-'+(t.priority||'medium');
+                    let dueClass='due-normal'; if(!t.completed&&t.dueDate<now) dueClass='due-overdue'; else if(!t.completed&&t.dueDate===now) dueClass='due-today'; else if(!t.completed) dueClass='due-upcoming';
+                    const dueLabel=t.dueDate===now?'اليوم':(t.dueDate<now&&!t.completed?'متأخر':t.dueDate);
+                    const priorityLabels={high:'عالية',medium:'متوسطة',low:'منخفضة'};
+                    return `<li class="task-item ${compClass}"><div class="task-checkbox ${checked}" onclick="window.toggleTask('${t.id}')">${t.completed?'✓':''}</div><div class="task-content"><div class="task-title">${escapeHtml(t.title)}</div><div class="task-meta"><span class="task-category ${catClass}">${t.category||'أخرى'}</span><span><span class="priority-dot ${priClass}"></span> ${priorityLabels[t.priority]}</span></div></div><span class="task-due ${dueClass}">📅 ${dueLabel}</span><div class="task-actions"><button class="btn btn-outline btn-xs" onclick="window.openEditModal('${t.id}')">✏️</button><button class="btn-danger-text btn-xs" onclick="window.deleteTask('${t.id}')">🗑️</button></div></li>`;
+                }).join('');
+            }
+            function renderStats(){
+                const total=appData.tasks.length, completed=appData.tasks.filter(t=>t.completed).length;
+                document.getElementById('statTotal').textContent=total;
+                document.getElementById('statCompleted').textContent=completed;
+                document.getElementById('statPending').textContent=total-completed;
+                document.getElementById('statAchievements').textContent=appData.unlockedAchievements.length;
+                document.getElementById('sidebar-streak').textContent=calculateStreak();
+                document.getElementById('sidebar-today-dot').style.display=appData.tasks.filter(t=>t.dueDate===todayStr()&&!t.completed).length?'inline-block':'none';
+                document.getElementById('sidebar-overdue-dot').style.display=appData.tasks.filter(t=>!t.completed&&t.dueDate<todayStr()).length?'inline-block':'none';
+            }
+            function renderAchievements(){
+                const grid=document.getElementById('achievementsGrid'); if(!grid) return;
+                const streak=calculateStreak(); const totalComp=appData.tasks.filter(t=>t.completed).length;
+                const compTasks=appData.tasks.filter(t=>t.completed);
+                let dailyMax=0; for(let c of Object.values(appData.completionHistory)) if(c>dailyMax) dailyMax=c;
+                const wr=getWeekRange(); let weekly=compTasks.filter(t=>t.completedDate&&t.completedDate>=wr.start&&t.completedDate<=wr.end).length;
+                const mr=getMonthRange(); let monthly=compTasks.filter(t=>t.completedDate&&t.completedDate>=mr.start&&t.completedDate<=mr.end).length;
+                const cats=new Set(compTasks.map(t=>t.category).filter(Boolean));
+                grid.innerHTML=achievementsDef.map(ach=>{
+                    const unlocked=appData.unlockedAchievements.includes(ach.id); let val=0;
+                    switch(ach.type){ case 'total_completed':val=totalComp;break; case 'daily_completed':val=dailyMax;break; case 'weekly_completed':val=weekly;break; case 'monthly_completed':val=monthly;break; case 'streak':val=streak;break; case 'categories':val=cats.size;break; }
+                    const prog=Math.min(100,Math.round((val/ach.target)*100));
+                    return `<div class="achievement-card ${unlocked?'unlocked':'locked'}">${unlocked?'<span class="ach-badge">✅</span>':'<span class="ach-badge">🔒</span>'}<div class="ach-icon">${ach.icon}</div><div class="ach-name">${ach.name}</div><div class="ach-desc">${ach.desc}</div><div class="progress-mini"><div class="progress-mini-fill" style="width:${prog}%;"></div></div><div style="font-size:10px;color:var(--text-secondary);margin-top:3px;">${val}/${ach.target}</div></div>`;
+                }).join('');
+            }
+            function renderAlarmList(){
+                const list=document.getElementById('alarmList');
+                const activeAlarms=appData.alarms.filter(a=>a.active);
+                if(!activeAlarms.length){ list.innerHTML='<li class="empty-state"><p>لا توجد منبهات نشطة</p></li>'; return; }
+                list.innerHTML=activeAlarms.map(a=>`<li class="alarm-item"><span class="alarm-time">⏰ ${a.time}</span><button class="btn btn-danger-text btn-sm" onclick="window.removeAlarm('${a.id}')">🗑️ حذف</button></li>`).join('');
+            }
+
+            function refreshAll(){
+                renderStats();
+                if(document.getElementById('taskListContainer').style.display !== 'none') renderTaskList();
+                if(document.getElementById('achievementsSection').style.display !== 'none') renderAchievements();
+                updateDateDisplay();
+                if(currentView==='clock') updateTimerDisplay();
+            }
+
+            // ============ CLOCK (12-hour) ============
+            function updateClockDisplay(){
+                const now = new Date();
+                let hours = now.getHours();
+                const ampm = hours >= 12 ? 'مساءً' : 'صباحاً';
+                hours = hours % 12 || 12;
+                const h = String(hours).padStart(2,'0');
+                const m = String(now.getMinutes()).padStart(2,'0');
+                const s = String(now.getSeconds()).padStart(2,'0');
+                const clockEl = document.getElementById('digitalClock');
+                if(clockEl) clockEl.textContent = `${h}:${m}:${s} ${ampm}`;
+                const dateEl = document.getElementById('clockDate');
+                if(dateEl) dateEl.textContent = now.toLocaleDateString('ar-SA', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+            }
+
+            // ============ TIMER ============
+            function updateTimerDisplay(){
+                const display = document.getElementById('timerDisplay');
+                if(!display) return;
+                const hrs = Math.floor(timerRemaining / 3600);
+                const mins = Math.floor((timerRemaining % 3600) / 60);
+                const secs = timerRemaining % 60;
+                display.textContent = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+                
+                const startBtn = document.getElementById('timerStartBtn');
+                const pauseBtn = document.getElementById('timerPauseBtn');
+                if(timerRunning && !timerPaused){
+                    if(startBtn) startBtn.style.display = 'none';
+                    if(pauseBtn) pauseBtn.style.display = 'inline-flex';
+                } else {
+                    if(startBtn) startBtn.style.display = 'inline-flex';
+                    if(pauseBtn) pauseBtn.style.display = 'none';
+                }
+                if(!timerRunning && timerRemaining === 0){
+                    if(startBtn) startBtn.style.display = 'inline-flex';
+                    if(pauseBtn) pauseBtn.style.display = 'none';
+                }
+            }
+
+            function startTimer(){
+                if(timerRunning && !timerPaused) return;
+                if(!timerRunning){
+                    const h = parseInt(document.getElementById('timerHours').value) || 0;
+                    const m = parseInt(document.getElementById('timerMinutes').value) || 0;
+                    const s = parseInt(document.getElementById('timerSeconds').value) || 0;
+                    timerRemaining = h*3600 + m*60 + s;
+                    if(timerRemaining <= 0){
+                        showToast('⚠️ الرجاء إدخال وقت أكبر من صفر', 'error');
+                        return;
+                    }
+                    timerRunning = true;
+                    timerPaused = false;
+                } else if(timerPaused){
+                    timerPaused = false;
+                }
+                updateTimerDisplay();
+                showToast('⏳ بدأ المؤقت', 'success');
+            }
+
+            function pauseTimer(){
+                if(timerRunning && !timerPaused){
+                    timerPaused = true;
+                    updateTimerDisplay();
+                    showToast('⏸️ تم إيقاف المؤقت مؤقتاً', 'success');
+                }
+            }
+
+            function resetTimer(){
+                timerRunning = false;
+                timerPaused = false;
+                timerRemaining = 0;
+                updateTimerDisplay();
+                document.getElementById('timerHours').value = 0;
+                document.getElementById('timerMinutes').value = 0;
+                document.getElementById('timerSeconds').value = 0;
+                showToast('🔄 تم إعادة المؤقت', 'success');
+            }
+
+            // ============ GLOBAL TICK ============
+            function globalTick(){
+                // Update clock if view is clock
+                if(currentView === 'clock'){
+                    updateClockDisplay();
+                }
+                // Check alarms
+                const now = new Date();
+                const currentTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+                const triggered = appData.alarms.filter(a=>a.active && a.time === currentTime);
+                if(triggered.length > 0){
+                    triggered.forEach(alarm => {
+                        alarm.active = false;
+                        triggerAlert('⏰ المنبه!', alarm.time, 'حان وقت المنبه المضبوط');
+                    });
+                    saveData();
+                    renderAlarmList();
+                }
+                // Timer countdown
+                if(timerRunning && !timerPaused && timerRemaining > 0){
+                    timerRemaining--;
+                    if(currentView === 'clock') updateTimerDisplay();
+                    if(timerRemaining === 0){
+                        timerRunning = false;
+                        timerPaused = false;
+                        if(currentView === 'clock') updateTimerDisplay();
+                        triggerAlert('⏳ انتهى المؤقت!', '00:00', 'انتهى الوقت المحدد للمؤقت');
+                    }
+                }
+            }
+
+            function startGlobalInterval(){
+                if(timerIntervalId) clearInterval(timerIntervalId);
+                timerIntervalId = setInterval(globalTick, 1000);
+            }
+
+            // ============ ALERTS ============
+            function triggerAlert(title, timeStr, description){
+                document.getElementById('alertTitle').textContent = title;
+                document.getElementById('alarmAlertTime').textContent = timeStr;
+                document.getElementById('alertDescription').textContent = description;
+                document.getElementById('alarmAlertModal').style.display = 'flex';
+                playAlertSound();
+            }
+            function dismissAlert(){
+                document.getElementById('alarmAlertModal').style.display = 'none';
+                stopAlertSound();
+            }
+            function playAlertSound(){
+                if(activeAlertSound) return;
+                try {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    osc.connect(gain); gain.connect(audioCtx.destination);
+                    osc.start();
+                    const interval = setInterval(() => {
+                        if(gain.gain.value === 0.3) gain.gain.setValueAtTime(0, audioCtx.currentTime);
+                        else gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                    }, 500);
+                    activeAlertSound = { osc, gain, interval };
+                } catch(e){ console.warn('Audio not supported'); }
+            }
+            function stopAlertSound(){
+                if(activeAlertSound){
+                    clearInterval(activeAlertSound.interval);
+                    activeAlertSound.osc.stop();
+                    activeAlertSound.gain.disconnect();
+                    activeAlertSound = null;
+                }
+            }
+
+            // ============ ALARM OPERATIONS ============
+            function addAlarm(){
+                const input = document.getElementById('alarmTimeInput');
+                const timeVal = input.value;
+                if(!timeVal){ showToast('⚠️ الرجاء اختيار وقت', 'error'); return; }
+                const now = new Date();
+                const [h,m] = timeVal.split(':').map(Number);
+                const alarmDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0);
+                if(alarmDate <= now){ showToast('⚠️ الوقت قد مضى اليوم، اختر وقتاً مستقبلياً','error'); return; }
+                if(appData.alarms.some(a=>a.active && a.time===timeVal)){ showToast('⏰ يوجد منبه مضبوط مسبقاً','error'); return; }
+                appData.alarms.push({ id: alarmId(), time: timeVal, active: true });
+                saveData();
+                renderAlarmList();
+                showToast('✅ تم ضبط المنبه','success');
+                input.value = '';
+            }
+            function removeAlarm(id){
+                appData.alarms = appData.alarms.filter(a=>a.id!==id);
+                saveData();
+                renderAlarmList();
+                showToast('🗑️ تم حذف المنبه','error');
+            }
+
+            // ============ VIEW SWITCHING ============
+            function switchView(view){
+                currentView = view;
+                document.getElementById('achievementsSection').style.display = 'none';
+                document.getElementById('clockSection').style.display = 'none';
+                document.getElementById('taskListContainer').style.display = 'none';
+                document.getElementById('quickAddRow').style.display = 'none';
+                document.getElementById('periodTabs').style.display = 'none';
+                document.getElementById('statsGrid').style.display = 'none';
+                
+                if(view === 'dashboard'){
+                    document.getElementById('viewTitle').textContent = '📊 لوحة التحكم';
+                    document.getElementById('taskListContainer').style.display = '';
+                    document.getElementById('quickAddRow').style.display = '';
+                    document.getElementById('periodTabs').style.display = '';
+                    document.getElementById('statsGrid').style.display = '';
+                    currentPeriod = 'all';
+                } else if(view === 'tasks'){
+                    document.getElementById('viewTitle').textContent = '📝 جميع المهام';
+                    document.getElementById('taskListContainer').style.display = '';
+                    document.getElementById('quickAddRow').style.display = '';
+                    document.getElementById('periodTabs').style.display = '';
+                    document.getElementById('statsGrid').style.display = '';
+                    currentPeriod = 'all';
+                } else if(view === 'achievements'){
+                    document.getElementById('viewTitle').textContent = '🏆 الإنجازات';
+                    document.getElementById('achievementsSection').style.display = 'block';
+                } else if(view === 'clock'){
+                    document.getElementById('viewTitle').textContent = '⏰ الساعة والمؤقت والمنبه';
+                    document.getElementById('clockSection').style.display = 'block';
+                    updateClockDisplay();
+                    updateTimerDisplay();
+                    renderAlarmList();
+                }
+                updateSidebarActive(view);
+                refreshAll();
+            }
+
+            function setPeriod(period){
+                currentPeriod = period;
+                currentView = 'tasks';
+                document.querySelectorAll('.period-tab').forEach(t=>t.classList.remove('active'));
+                const tab = document.querySelector(`.period-tab[data-period="${period}"]`);
+                if(tab) tab.classList.add('active');
+                document.getElementById('viewTitle').textContent = '📝 المهام';
+                document.getElementById('achievementsSection').style.display = 'none';
+                document.getElementById('clockSection').style.display = 'none';
+                document.getElementById('taskListContainer').style.display = '';
+                document.getElementById('quickAddRow').style.display = '';
+                document.getElementById('periodTabs').style.display = '';
+                document.getElementById('statsGrid').style.display = '';
+                updateSidebarActive('tasks');
+                refreshAll();
+            }
+            function quickFilter(filter){ setPeriod(filter); }
+            function updateSidebarActive(view){
+                document.querySelectorAll('.sidebar-nav button[data-view]').forEach(b=>b.classList.remove('active'));
+                const btn = document.querySelector(`.sidebar-nav button[data-view="${view}"]`);
+                if(btn) btn.classList.add('active');
+            }
+
+            // ============ MODALS ============
+            function openEditModal(id){
+                const t = appData.tasks.find(t=>t.id===id); if(!t) return;
+                editingTaskId = id;
+                document.getElementById('editTitle').value = t.title;
+                document.getElementById('editCategory').value = t.category||'أخرى';
+                document.getElementById('editPriority').value = t.priority||'medium';
+                document.getElementById('editDueDate').value = t.dueDate||todayStr();
+                document.getElementById('editNotes').value = t.notes||'';
+                document.getElementById('editModal').style.display = 'flex';
+            }
+            function closeEditModal(){ document.getElementById('editModal').style.display = 'none'; editingTaskId = null; }
+            function saveEdit(){
+                if(!editingTaskId) return;
+                const updates = {
+                    title: document.getElementById('editTitle').value.trim(),
+                    category: document.getElementById('editCategory').value,
+                    priority: document.getElementById('editPriority').value,
+                    dueDate: document.getElementById('editDueDate').value||todayStr(),
+                    notes: document.getElementById('editNotes').value.trim()
+                };
+                if(!updates.title){ showToast('⚠️ العنوان مطلوب','error'); return; }
+                updateTask(editingTaskId, updates);
+                closeEditModal();
+            }
+
+            // ============ TOAST ============
+            function showToast(msg, type='success'){
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = 'toast '+type;
+                toast.textContent = msg;
+                container.appendChild(toast);
+                setTimeout(()=>toast.remove(), 3000);
+            }
+
+            function updateDateDisplay(){
+                document.getElementById('dateDisplay').textContent = '📆 '+new Date().toLocaleDateString('ar-SA',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+            }
+            function escapeHtml(str){ const d=document.createElement('div'); d.textContent=str; return d.innerHTML; }
+
+            // ============ MOBILE SIDEBAR ============
+            window.toggleSidebar = function(){
+                document.getElementById('sidebar').classList.toggle('open');
+            };
+            document.addEventListener('click', function(e){
+                if(window.innerWidth<=768){
+                    const s=document.getElementById('sidebar');
+                    if(s.classList.contains('open') && !s.contains(e.target) && !document.querySelector('.mobile-menu-btn').contains(e.target)) s.classList.remove('open');
+                }
+            });
+
+            // Expose globally for onclick attributes
+            window.toggleTask = toggleTask;
+            window.deleteTask = deleteTask;
+            window.openEditModal = openEditModal;
+            window.removeAlarm = removeAlarm;
+            window.addQuickTask = function(){
+                const input = document.getElementById('quickTaskInput');
+                const title = input.value.trim();
+                if(!title){ showToast('⚠️ أدخل عنوان المهمة','error'); return; }
+                const cat = document.getElementById('quickCategory').value;
+                const pri = document.getElementById('quickPriority').value;
+                const due = document.getElementById('quickDueDate').value||todayStr();
+                addTask(title,cat,pri,due);
+                input.value=''; input.focus();
+                showToast('✅ تمت الإضافة','success');
+            };
+            window.dismissAlert = dismissAlert;
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e){
+                if(e.key==='Enter' && document.activeElement === document.getElementById('quickTaskInput')){
+                    e.preventDefault(); window.addQuickTask();
+                }
+                if(e.key==='Escape'){
+                    closeEditModal();
+                    dismissAlert();
+                }
+            });
+
+            // Close modals on overlay click
+            document.getElementById('editModal').addEventListener('click', function(e){ if(e.target===this) closeEditModal(); });
+            document.getElementById('alarmAlertModal').addEventListener('click', function(e){ if(e.target===this) dismissAlert(); });
+
+            // ============ INIT ============
+            function init(){
+                loadData();
+                document.getElementById('quickDueDate').value = todayStr();
+                updateDateDisplay();
+                checkAchievements();
+                refreshAll();
+                startGlobalInterval();
+                const overdue = appData.tasks.filter(t=>!t.completed && t.dueDate<todayStr()).length;
+                if(overdue) setTimeout(()=>showToast(`⚠️ لديك ${overdue} مهمة متأخرة`,'error'), 800);
+            }
+            init();
+        })();
+    </script>
+</body>
+</html>
